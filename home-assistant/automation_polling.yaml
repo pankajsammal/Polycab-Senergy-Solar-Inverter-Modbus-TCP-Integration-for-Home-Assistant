@@ -1,0 +1,27 @@
+alias: "Solar: Senergy Inverter Polling Control"
+description: "Suspends Modbus polling overnight via Sun tracking events to eliminate network socket timeout failures."
+trigger:
+  - platform: sun
+    event: sunset
+    offset: "+01:30:00"
+    id: night
+  - platform: sun
+    event: sunrise
+    offset: "-00:30:00"
+    id: morning
+condition: []
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: night
+        sequence:
+          - action: modbus.stop
+            data:
+              hub: senergy_inverter
+      - conditions:
+          - condition: trigger
+            id: morning
+        sequence:
+          - action: modbus.reload
+mode: single

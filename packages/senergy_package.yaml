@@ -1,0 +1,167 @@
+modbus:
+  - name: senergy_inverter
+    type: tcp
+    host: YOUR_INVERTER_IP # <-- Replace with your Inverter IP address (e.g. 192.168.1.50)
+    port: 502
+    timeout: 3
+    delay: 0.2
+
+    sensors:
+      # ====================================================================
+      # REAL-TIME TELEMETRY
+      # ====================================================================
+      - name: "Inverter Phase A Voltage"
+        unique_id: senergy_phase_a_voltage
+        address: 4097
+        slave: 1
+        input_type: holding
+        data_type: uint16
+        scale: 0.1
+        precision: 1
+        unit_of_measurement: "V"
+        device_class: voltage
+        state_class: measurement
+        scan_interval: &telemetry_interval 120 # <-- Real-time telemetry interval (seconds)
+
+      - name: "Inverter Phase A Current"
+        unique_id: senergy_phase_a_current
+        address: 4098
+        slave: 1
+        input_type: holding
+        data_type: uint16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: "A"
+        device_class: current
+        state_class: measurement
+        scan_interval: *telemetry_interval
+
+      - name: "Inverter Phase A Active Power"
+        unique_id: senergy_phase_a_power
+        address: 4099
+        slave: 1
+        input_type: holding
+        data_type: int32
+        scale: 0.1
+        precision: 1
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        scan_interval: *telemetry_interval
+
+      - name: "Inverter Grid Frequency"
+        unique_id: senergy_grid_frequency
+        address: 4101
+        slave: 1
+        input_type: holding
+        data_type: uint16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: "Hz"
+        device_class: frequency
+        state_class: measurement
+        scan_interval: *telemetry_interval
+
+      - name: "Inverter PV1 Input Voltage"
+        unique_id: senergy_pv1_voltage
+        address: 4112
+        slave: 1
+        input_type: holding
+        data_type: uint16
+        scale: 0.1
+        precision: 1
+        unit_of_measurement: "V"
+        device_class: voltage
+        state_class: measurement
+        scan_interval: *telemetry_interval
+
+      - name: "Inverter PV1 Input Current"
+        unique_id: senergy_pv1_current
+        address: 4113
+        slave: 1
+        input_type: holding
+        data_type: uint16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: "A"
+        device_class: current
+        state_class: measurement
+        scan_interval: *telemetry_interval
+
+      - name: "Inverter MPPT1 Input Power"
+        unique_id: senergy_mppt1_power
+        address: 4114
+        slave: 1
+        input_type: holding
+        data_type: uint32
+        scale: 0.1
+        precision: 1
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        scan_interval: *telemetry_interval
+
+      - name: "Inverter Internal Temperature"
+        unique_id: senergy_internal_temperature
+        address: 4124
+        slave: 1
+        input_type: holding
+        data_type: int16
+        scale: 1
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        scan_interval: *telemetry_interval
+
+      # ====================================================================
+      # ACCUMULATIVE ENERGY METRICS
+      # ====================================================================
+      - name: "Inverter Total Lifetime Generation"
+        unique_id: senergy_total_generation
+        address: 4129
+        slave: 1
+        input_type: holding
+        data_type: uint32
+        scale: 1
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: &energy_interval 300 # <-- Energy dashboard metrics interval (seconds)
+
+      - name: "Inverter Daily Energy Yield"
+        unique_id: senergy_daily_yield
+        address: 4135
+        slave: 1
+        input_type: holding
+        data_type: uint32
+        scale: 0.001
+        precision: 3
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: *energy_interval
+
+# ====================================================================
+# TEMPLATE CALCULATED POWER METRICS (GRID IMPORT & EXPORT)
+# ====================================================================
+template:
+  - sensor:
+      - name: "Grid Import Power"
+        unique_id: grid_import_power
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        state: >
+          {% set home = states('sensor.energy_meter_esp8266_power') | float(0) %}
+          {% set solar = states('sensor.inverter_phase_a_active_power') | float(0) %}
+          {{ [0, home - solar] | max }}
+
+      - name: "Grid Export Power"
+        unique_id: grid_export_power
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        state: >
+          {% set home = states('sensor.energy_meter_esp8266_power') | float(0) %}
+          {% set solar = states('sensor.inverter_phase_a_active_power') | float(0) %}
+          {{ [0, solar - home] | max }}
